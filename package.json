@@ -1,0 +1,32 @@
+{
+  "name": "wms-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Warehouse Management System — monorepo (backend + frontend)",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n backend,frontend -c cyan,magenta \"npm run dev -w wms-backend\" \"npm run dev -w wms-frontend\"",
+    "dev:backend": "npm run dev -w wms-backend",
+    "dev:frontend": "npm run dev -w wms-frontend",
+    "build": "npm run build -w wms-frontend",
+    "start": "npm run start -w wms-backend",
+    "test": "npm run test -w wms-backend",
+    "db:push": "npm run db:push -w wms-backend",
+    "db:seed": "npm run db:seed -w wms-backend",
+    "db:migrate": "npm run db:migrate -w wms-backend",
+    "db:studio": "npm run db:studio -w wms-backend",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "setup": "npm install && npm run db:push && npm run db:seed",
+    "lint:check": "node -e \"console.log('Workspaces OK:', require('./package.json').workspaces.join(', '))\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

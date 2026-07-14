@@ -1,0 +1,192 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum WarehouseStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum SupplierStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model User {
+  id           Int            @id @default(autoincrement())
+  username     String
+  email        String         @unique
+  passwordHash String         @map("password_hash")
+  status       UserStatus     @default(ACTIVE)
+  roleId       Int            @map("role_id")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  role         Role           @relation(fields: [roleId], references: [id])
+  refreshTokens RefreshToken[]
+  warehouses   Warehouse[]    @relation("WarehouseManager")
+
+  @@map("users")
+}
+
+model Role {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique
+  code        String           @unique
+  description String?
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique
+  code        String           @unique
+  description String?
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       Int @map("role_id")
+  permissionId Int @map("permission_id")
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model Warehouse {
+  id          Int             @id @default(autoincrement())
+  name        String
+  code        String          @unique
+  address     String?
+  managerId   Int?            @map("manager_id")
+  status      WarehouseStatus @default(ACTIVE)
+  description String?
+  capacity    Float?          // Capacity in cubic meters or custom unit
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  manager     User?           @relation("WarehouseManager", fields: [managerId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([managerId])
+  @@map("warehouses")
+}
+
+model ProductCategory {
+  id          Int       @id @default(autoincrement())
+  name        String
+  code        String    @unique
+  description String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  products    Product[]
+
+  @@index([name])
+  @@map("product_categories")
+}
+
+model Product {
+  id          Int           @id @default(autoincrement())
+  name        String
+  sku         String        @unique
+  barcode     String?
+  description String?
+  unit        String        // e.g. kg, unit, box, bag
+  imageUrl    String?       @map("image_url")
+  categoryId  Int           @map("category_id")
+  status      ProductStatus @default(ACTIVE)
+  minStock    Float         @default(0) @map("min_stock")
+  maxStock    Float         @default(999999) @map("max_stock")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  category    ProductCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([name])
+  @@map("products")
+}
+
+model Supplier {
+  id          Int            @id @default(autoincrement())
+  name        String
+  code        String         @unique
+  contactName String?        @map("contact_name")
+  email       String?
+  phone       String?
+  address     String?
+  taxCode     String?        @map("tax_code")
+  status      SupplierStatus @default(ACTIVE)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([name])
+  @@map("suppliers")
+}
+
+model Customer {
+  id          Int            @id @default(autoincrement())
+  name        String
+  code        String         @unique
+  contactName String?        @map("contact_name")
+  email       String?
+  phone       String?
+  address     String?
+  taxCode     String?        @map("tax_code")
+  status      CustomerStatus @default(ACTIVE)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([name])
+  @@map("customers")
+}
